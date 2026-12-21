@@ -27,6 +27,7 @@ const els = {
   bannerInstallBtn: document.getElementById('banner-install-btn'),
   bannerDismissBtn: document.getElementById('banner-dismiss-btn'),
   dialButton: document.getElementById('dial-button'),
+  dialHint: document.getElementById('dial-hint'),
   dialHintText: document.getElementById('dial-hint-text'),
   handleGroup: document.getElementById('handle-group'),
   beatPulse: document.getElementById('beat-pulse'),
@@ -286,8 +287,11 @@ function renderRunningState() {
   const running = runtime.isRunning;
   els.app.classList.toggle('is-running', running);
   els.dialButton.setAttribute('aria-label', running ? 'Pause pacer' : 'Start pacer');
-  els.dialHintText.textContent =
-    runtime.elapsedMs > 0 || runtime.turns > 0 ? 'Tap to resume' : 'Tap to start';
+  const hintTarget = els.dialHintText || els.dialHint;
+  if (hintTarget) {
+    hintTarget.textContent =
+      runtime.elapsedMs > 0 || runtime.turns > 0 ? 'Tap to resume' : 'Tap to start';
+  }
 }
 
 function renderDirection() {
@@ -567,6 +571,14 @@ document.addEventListener('keydown', (event) => {
 /* ---------- Service Worker & Initial Render ---------- */
 
 if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let refreshedForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !refreshedForUpdate) {
+      refreshedForUpdate = true;
+      window.location.reload();
+    }
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })
