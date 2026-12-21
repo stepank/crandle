@@ -10,7 +10,7 @@ A lightweight, offline-ready single-page PWA for pacing manual coffee grinding s
 - **Clockwise / Counter-clockwise** rotation toggle.
 - **Start / Pause** (tap the wheel directly), **Turn counter & elapsed timer**, and **Reset**.
 - **Screen Wake Lock** while running so Android screens stay awake mid-grind.
-- **Optional per-turn cues** — synthesized Web Audio mechanical click and Android haptic vibration.
+- **Optional per-turn cues** — CC0 click audio sample (from [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), CC0 1.0) and Android haptic vibration.
 - **System Dark / Light theme** with manual Auto / Light / Dark override.
 - **Installable Android PWA** with offline Service Worker caching and in-app install prompt.
 
