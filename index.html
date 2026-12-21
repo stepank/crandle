@@ -190,7 +190,7 @@
           >
             <svg
               class="dial-svg"
-              viewBox="0 0 300 300"
+              viewBox="8 8 284 284"
               role="img"
               aria-hidden="true"
             >
@@ -260,218 +260,220 @@
           </button>
         </section>
 
-        <section class="stats-bar" aria-label="Session stats">
-          <div class="stat">
-            <span class="stat-label">Turns</span>
-            <output id="turns-value" class="stat-value">0</output>
-          </div>
-          <div class="stat-divider" aria-hidden="true"></div>
-          <div class="stat">
-            <span class="stat-label">Time</span>
-            <output id="time-value" class="stat-value">00:00</output>
-          </div>
-          <button
-            type="button"
-            id="reset-btn"
-            class="reset-btn"
-            disabled
-            aria-label="Reset turns and timer"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path
-                d="M3 12a9 9 0 103-6.7L3 8m0-5v5h5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+        <div class="bottom-dock">
+          <section class="stats-bar" aria-label="Session stats">
+            <div class="stat">
+              <span class="stat-label">Turns</span>
+              <output id="turns-value" class="stat-value">0</output>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat">
+              <span class="stat-label">Time</span>
+              <output id="time-value" class="stat-value">00:00</output>
+            </div>
+            <button
+              type="button"
+              id="reset-btn"
+              class="reset-btn"
+              disabled
+              aria-label="Reset turns and timer"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path
+                  d="M3 12a9 9 0 103-6.7L3 8m0-5v5h5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </section>
+
+          <section class="controls" aria-label="Pacer controls">
+            <div class="toggles-row">
+              <button
+                type="button"
+                id="direction-btn"
+                class="toggle-pill"
+                aria-label="Rotation direction: Clockwise"
+              >
+                <svg
+                  id="icon-cw"
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21 12a9 9 0 11-2.64-6.36L21 8m0-5v5h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <svg
+                  id="icon-ccw"
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  aria-hidden="true"
+                  hidden
+                >
+                  <path
+                    d="M3 12a9 9 0 102.64-6.36L3 8m0-5v5h5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span id="direction-label">CW</span>
+              </button>
+
+              <button
+                type="button"
+                id="sound-btn"
+                class="toggle-pill"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                  <path
+                    d="M11 5L6 9H2v6h4l5 4V5z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    id="sound-waves"
+                    d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    id="sound-mute"
+                    d="M22 9l-6 6M16 9l6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>Click</span>
+              </button>
+
+              <button
+                type="button"
+                id="haptic-btn"
+                class="toggle-pill"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                  <rect
+                    x="7"
+                    y="4"
+                    width="10"
+                    height="16"
+                    rx="2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M3 8v8M21 8v8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+                <span>Vibrate</span>
+              </button>
+            </div>
+            <p id="status-note" class="status-note" role="status" hidden></p>
+          </section>
+
+          <section class="speed-card" aria-label="Grind speed">
+            <div class="speed-header">
+              <div class="speed-readout">
+                <div class="speed-primary">
+                  <output id="speed-primary-value" for="speed-slider">1.00</output>
+                  <span id="speed-primary-unit" class="speed-unit">turns/s</span>
+                </div>
+                <div id="speed-secondary" class="speed-secondary">
+                  1.00 s/turn &middot; 60 RPM
+                </div>
+              </div>
+
+              <div
+                class="segmented unit-switch"
+                role="radiogroup"
+                aria-label="Speed unit"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  class="seg-btn"
+                  data-unit-choice="tps"
+                  aria-checked="true"
+                >
+                  turns/s
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  class="seg-btn"
+                  data-unit-choice="spt"
+                  aria-checked="false"
+                >
+                  s/turn
+                </button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <button
+                type="button"
+                id="speed-dec-btn"
+                class="step-btn"
+                aria-label="Decrease slider value"
+              >
+                &minus;
+              </button>
+              <input
+                type="range"
+                id="speed-slider"
+                class="speed-slider"
+                min="0.25"
+                max="4"
+                step="0.05"
+                value="1"
+                aria-label="Grind speed"
               />
-            </svg>
-            <span>Reset</span>
-          </button>
-        </section>
-
-        <section class="controls" aria-label="Pacer controls">
-          <div class="toggles-row">
-            <button
-              type="button"
-              id="direction-btn"
-              class="toggle-pill"
-              aria-label="Rotation direction: Clockwise"
-            >
-              <svg
-                id="icon-cw"
-                viewBox="0 0 24 24"
-                width="17"
-                height="17"
-                aria-hidden="true"
-              >
-                <path
-                  d="M21 12a9 9 0 11-2.64-6.36L21 8m0-5v5h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <svg
-                id="icon-ccw"
-                viewBox="0 0 24 24"
-                width="17"
-                height="17"
-                aria-hidden="true"
-                hidden
-              >
-                <path
-                  d="M3 12a9 9 0 102.64-6.36L3 8m0-5v5h5"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <span id="direction-label">CW</span>
-            </button>
-
-            <button
-              type="button"
-              id="sound-btn"
-              class="toggle-pill"
-              aria-pressed="false"
-            >
-              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                <path
-                  d="M11 5L6 9H2v6h4l5 4V5z"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linejoin="round"
-                />
-                <path
-                  id="sound-waves"
-                  d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-                <path
-                  id="sound-mute"
-                  d="M22 9l-6 6M16 9l6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-              </svg>
-              <span>Click</span>
-            </button>
-
-            <button
-              type="button"
-              id="haptic-btn"
-              class="toggle-pill"
-              aria-pressed="false"
-            >
-              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                <rect
-                  x="7"
-                  y="4"
-                  width="10"
-                  height="16"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                />
-                <path
-                  d="M3 8v8M21 8v8"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-              </svg>
-              <span>Vibrate</span>
-            </button>
-          </div>
-          <p id="status-note" class="status-note" role="status" hidden></p>
-        </section>
-
-        <section class="speed-card" aria-label="Grind speed">
-          <div class="speed-header">
-            <div class="speed-readout">
-              <div class="speed-primary">
-                <output id="speed-primary-value" for="speed-slider">1.00</output>
-                <span id="speed-primary-unit" class="speed-unit">turns/s</span>
-              </div>
-              <div id="speed-secondary" class="speed-secondary">
-                1.00 s/turn &middot; 60 RPM
-              </div>
-            </div>
-
-            <div
-              class="segmented unit-switch"
-              role="radiogroup"
-              aria-label="Speed unit"
-            >
               <button
                 type="button"
-                role="radio"
-                class="seg-btn"
-                data-unit-choice="tps"
-                aria-checked="true"
+                id="speed-inc-btn"
+                class="step-btn"
+                aria-label="Increase slider value"
               >
-                turns/s
-              </button>
-              <button
-                type="button"
-                role="radio"
-                class="seg-btn"
-                data-unit-choice="spt"
-                aria-checked="false"
-              >
-                s/turn
+                +
               </button>
             </div>
-          </div>
 
-          <div class="slider-row">
-            <button
-              type="button"
-              id="speed-dec-btn"
-              class="step-btn"
-              aria-label="Decrease slider value"
-            >
-              &minus;
-            </button>
-            <input
-              type="range"
-              id="speed-slider"
-              class="speed-slider"
-              min="0.25"
-              max="4"
-              step="0.05"
-              value="1"
-              aria-label="Grind speed"
-            />
-            <button
-              type="button"
-              id="speed-inc-btn"
-              class="step-btn"
-              aria-label="Increase slider value"
-            >
-              +
-            </button>
-          </div>
-
-          <div class="slider-scale" aria-hidden="true">
-            <span id="slider-min-label">0.25 &middot; Slow</span>
-            <span id="slider-max-label">4.00 &middot; Fast</span>
-          </div>
-        </section>
+            <div class="slider-scale" aria-hidden="true">
+              <span id="slider-min-label">0.25 &middot; Slow</span>
+              <span id="slider-max-label">4.00 &middot; Fast</span>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
 

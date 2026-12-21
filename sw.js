@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crandle-v4';
+const CACHE_NAME = 'crandle-v5';
 
 const APP_ASSETS = [
   './',
@@ -7,6 +7,7 @@ const APP_ASSETS = [
   './app.js',
   './pacer.js',
   './manifest.webmanifest',
+  './sounds/click.mp3',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

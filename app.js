@@ -17,6 +17,8 @@ const THEME_COLORS = {
   dark: '#12100e',
 };
 
+const CLICK_SOUND_URL = './sounds/click.mp3';
+
 const els = {
   app: document.querySelector('.app'),
   metaThemeColor: document.getElementById('meta-theme-color'),
@@ -65,7 +67,10 @@ const runtime = {
   lastFrameTime: null,
   rafId: null,
   audioCtx: null,
+  clickBytes: null,
+  clickBytesPromise: null,
   clickBuffer: null,
+  clickDecodePromise: null,
   statusTimeoutId: null,
   wakeLock: null,
   deferredInstallPrompt: null,
@@ -131,80 +136,75 @@ function showStatusNote(message) {
   }, 4500);
 }
 
-function getClickBuffer(ctx) {
-  if (runtime.clickBuffer && runtime.clickBuffer.sampleRate === ctx.sampleRate) {
-    return runtime.clickBuffer;
+function preloadClickBytes() {
+  if (runtime.clickBytes) {
+    return Promise.resolve(runtime.clickBytes);
   }
-
-  // Ultra-short (~6 ms) dry mechanical click transient: sharp initial impulse
-  // followed by rapidly decaying broadband noise (no tonal oscillator tail).
-  const length = Math.max(8, Math.floor(ctx.sampleRate * 0.006));
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  let seed = 0x9e3779b9;
-  const decaySamples = ctx.sampleRate * 0.00085;
-  const fadeTail = Math.min(16, Math.floor(length / 4));
-
-  for (let i = 0; i < length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const white = (seed / 0xffffffff) * 2 - 1;
-    let sample = white * Math.exp(-i / decaySamples);
-    if (i === 0) sample = 1.0;
-    else if (i === 1) sample = -0.9;
-    else if (i === 2) sample = 0.65;
-
-    if (i >= length - fadeTail) {
-      sample *= (length - 1 - i) / fadeTail;
-    }
-    data[i] = sample;
+  if (!runtime.clickBytesPromise) {
+    runtime.clickBytesPromise = fetch(CLICK_SOUND_URL)
+      .then((resp) => {
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return resp.arrayBuffer();
+      })
+      .then((buf) => {
+        runtime.clickBytes = buf;
+        return buf;
+      })
+      .catch(() => {
+        runtime.clickBytesPromise = null;
+        return null;
+      });
   }
-
-  runtime.clickBuffer = buffer;
-  return buffer;
+  return runtime.clickBytesPromise;
 }
 
-function scheduleTick(ctx) {
-  const now = ctx.currentTime;
+function ensureClickDecoded(ctx) {
+  if (!ctx) return Promise.resolve(null);
+  if (runtime.clickBuffer) return Promise.resolve(runtime.clickBuffer);
+  if (!runtime.clickDecodePromise) {
+    runtime.clickDecodePromise = preloadClickBytes()
+      .then((bytes) => (bytes ? ctx.decodeAudioData(bytes.slice(0)) : null))
+      .then((decoded) => {
+        if (decoded) runtime.clickBuffer = decoded;
+        return decoded;
+      })
+      .catch(() => {
+        runtime.clickDecodePromise = null;
+        return null;
+      });
+  }
+  return runtime.clickDecodePromise;
+}
 
+function scheduleClickBuffer(ctx, buffer) {
   const source = ctx.createBufferSource();
-  source.buffer = getClickBuffer(ctx);
-
-  const highpass = ctx.createBiquadFilter();
-  highpass.type = 'highpass';
-  highpass.frequency.setValueAtTime(1100, now);
-  highpass.Q.setValueAtTime(0.7, now);
-
-  const presence = ctx.createBiquadFilter();
-  presence.type = 'peaking';
-  presence.frequency.setValueAtTime(3200, now);
-  presence.Q.setValueAtTime(1.0, now);
-  presence.gain.setValueAtTime(4, now);
+  source.buffer = buffer;
 
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(1.0, now);
+  gain.gain.setValueAtTime(0.85, ctx.currentTime);
 
-  source.connect(highpass);
-  highpass.connect(presence);
-  presence.connect(gain);
+  source.connect(gain);
   gain.connect(ctx.destination);
-  source.start(now);
+  source.start(ctx.currentTime);
 }
 
 function playTickSound() {
   const ctx = ensureAudioReady();
   if (!ctx) return;
 
-  if (ctx.state === 'running') {
-    scheduleTick(ctx);
-  } else if (ctx.state === 'suspended') {
-    ctx
-      .resume()
-      .then(() => {
-        if (ctx.state === 'running') scheduleTick(ctx);
-      })
-      .catch(() => {});
+  if (ctx.state === 'running' && runtime.clickBuffer) {
+    scheduleClickBuffer(ctx, runtime.clickBuffer);
+    return;
   }
+
+  const ready = ctx.state === 'running' ? Promise.resolve() : ctx.resume().catch(() => {});
+  Promise.all([ready, ensureClickDecoded(ctx)])
+    .then(([, buffer]) => {
+      if (ctx.state === 'running' && buffer) {
+        scheduleClickBuffer(ctx, buffer);
+      }
+    })
+    .catch(() => {});
 }
 
 function triggerHaptic() {
@@ -373,7 +373,7 @@ function frame(now) {
 function startPacer() {
   if (runtime.isRunning) return;
   if (settings.soundEnabled) {
-    ensureAudioReady();
+    ensureClickDecoded(ensureAudioReady());
   }
   runtime.isRunning = true;
   runtime.lastFrameTime = performance.now();
@@ -595,3 +595,4 @@ renderHandle();
 renderStats();
 renderRunningState();
 renderInstallUI();
+preloadClickBytes();

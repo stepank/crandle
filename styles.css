@@ -137,13 +137,14 @@ input:focus-visible {
 }
 
 .app {
-  max-width: 460px;
-  min-height: 100dvh;
+  max-width: 520px;
+  height: 100dvh;
+  min-height: 430px;
   margin: 0 auto;
   padding:
     max(10px, env(safe-area-inset-top))
     16px
-    max(12px, env(safe-area-inset-bottom));
+    max(22px, calc(env(safe-area-inset-bottom) + 14px));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -151,6 +152,7 @@ input:focus-visible {
 
 /* Header */
 .header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -229,6 +231,7 @@ input:focus-visible {
 
 /* Install Banner */
 .install-banner {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -281,33 +284,47 @@ input:focus-visible {
 /* Main layout */
 .main {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 10px;
 }
 
-/* Dial */
+/* Dial fills all remaining space (limited by smaller of width or height) */
 .dial-section {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 0;
+  flex: 1 1 0%;
+  min-height: 130px;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
 }
 
 .dial-button {
   position: relative;
-  width: min(88vw, 48dvh, 380px);
-  height: min(88vw, 48dvh, 380px);
-  min-width: 220px;
-  min-height: 220px;
+  width: min(86vw, 46dvh);
+  height: min(86vw, 46dvh);
   padding: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.12s ease;
+}
+
+@supports (width: 100cqmin) {
+  .dial-button {
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+  }
+}
+
+/* Bottom-docked controls */
+.bottom-dock {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .dial-button:active {
@@ -415,15 +432,15 @@ input:focus-visible {
 
 .dial-hint {
   position: absolute;
-  bottom: 22%;
+  bottom: 20%;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 13px;
+  gap: 5px;
+  padding: clamp(4px, 2cqmin, 7px) clamp(10px, 4cqmin, 14px);
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 0.78rem;
+  font-size: clamp(0.66rem, 3.8cqmin, 0.84rem);
   font-weight: 700;
   letter-spacing: 0.01em;
   box-shadow: 0 4px 12px var(--accent-soft);
@@ -670,24 +687,27 @@ input:focus-visible {
   padding: 0 48px;
 }
 
-@media (max-height: 650px) {
+@media (max-height: 580px) {
   .app {
+    gap: 6px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .main,
+  .bottom-dock {
     gap: 6px;
   }
 
-  .main {
-    gap: 8px;
+  .stats-bar {
+    padding: 6px 10px;
   }
 
-  .dial-button {
-    width: min(82vw, 44dvh, 300px);
-    height: min(82vw, 44dvh, 300px);
-    min-width: 196px;
-    min-height: 196px;
+  .toggle-pill {
+    height: 36px;
   }
 
   .speed-card {
-    padding: 10px 14px;
-    gap: 8px;
+    padding: 9px 12px;
+    gap: 7px;
   }
 }
