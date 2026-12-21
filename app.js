@@ -67,6 +67,7 @@ const runtime = {
   lastFrameTime: null,
   rafId: null,
   audioCtx: null,
+  tickBuffer: null,
   wakeLock: null,
   deferredInstallPrompt: null,
   installBannerDismissed: false,
@@ -118,23 +119,61 @@ function ensureAudioReady() {
   return runtime.audioCtx;
 }
 
+function getTickNoiseBuffer(ctx) {
+  if (runtime.tickBuffer && runtime.tickBuffer.sampleRate === ctx.sampleRate) {
+    return runtime.tickBuffer;
+  }
+
+  const length = Math.max(1, Math.floor(ctx.sampleRate * 0.015));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+
+  let seed = 0x517cc1b7;
+  const decaySamples = ctx.sampleRate * 0.0024;
+  for (let i = 0; i < length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 0xffffffff) * 2 - 1;
+    data[i] = white * Math.exp(-i / decaySamples);
+  }
+
+  runtime.tickBuffer = buffer;
+  return buffer;
+}
+
 function scheduleTick(ctx) {
   const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
 
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(920, now);
-  osc.frequency.exponentialRampToValueAtTime(420, now + 0.032);
+  // Crisp dry mechanical transient (bandpass-filtered noise click)
+  const noise = ctx.createBufferSource();
+  noise.buffer = getTickNoiseBuffer(ctx);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.linearRampToValueAtTime(0.28, now + 0.003);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(2400, now);
+  filter.Q.setValueAtTime(2.0, now);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.05);
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.95, now);
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(ctx.destination);
+  noise.start(now);
+
+  // Brief woody body impulse (<10ms so it has snap without tonal beep tail)
+  const bodyOsc = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  bodyOsc.type = 'sine';
+  bodyOsc.frequency.setValueAtTime(1500, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(240, now + 0.005);
+
+  bodyGain.gain.setValueAtTime(0.35, now);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.009);
+
+  bodyOsc.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  bodyOsc.start(now);
+  bodyOsc.stop(now + 0.01);
 }
 
 function playTickSound() {
