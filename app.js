@@ -27,7 +27,7 @@ const els = {
   bannerInstallBtn: document.getElementById('banner-install-btn'),
   bannerDismissBtn: document.getElementById('banner-dismiss-btn'),
   dialButton: document.getElementById('dial-button'),
-  dialHint: document.getElementById('dial-hint'),
+  dialHintText: document.getElementById('dial-hint-text'),
   handleGroup: document.getElementById('handle-group'),
   beatPulse: document.getElementById('beat-pulse'),
   dirArcCw: document.getElementById('dir-arc-cw'),
@@ -35,10 +35,6 @@ const els = {
   turnsValue: document.getElementById('turns-value'),
   timeValue: document.getElementById('time-value'),
   resetBtn: document.getElementById('reset-btn'),
-  toggleBtn: document.getElementById('toggle-btn'),
-  toggleBtnLabel: document.getElementById('toggle-btn-label'),
-  iconPlay: document.getElementById('icon-play'),
-  iconPause: document.getElementById('icon-pause'),
   directionBtn: document.getElementById('direction-btn'),
   directionLabel: document.getElementById('direction-label'),
   iconCw: document.getElementById('icon-cw'),
@@ -47,6 +43,7 @@ const els = {
   soundWaves: document.getElementById('sound-waves'),
   soundMute: document.getElementById('sound-mute'),
   hapticBtn: document.getElementById('haptic-btn'),
+  statusNote: document.getElementById('status-note'),
   speedPrimaryValue: document.getElementById('speed-primary-value'),
   speedPrimaryUnit: document.getElementById('speed-primary-unit'),
   speedSecondary: document.getElementById('speed-secondary'),
@@ -67,7 +64,8 @@ const runtime = {
   lastFrameTime: null,
   rafId: null,
   audioCtx: null,
-  tickBuffer: null,
+  clickBuffer: null,
+  statusTimeoutId: null,
   wakeLock: null,
   deferredInstallPrompt: null,
   installBannerDismissed: false,
@@ -119,61 +117,77 @@ function ensureAudioReady() {
   return runtime.audioCtx;
 }
 
-function getTickNoiseBuffer(ctx) {
-  if (runtime.tickBuffer && runtime.tickBuffer.sampleRate === ctx.sampleRate) {
-    return runtime.tickBuffer;
+function showStatusNote(message) {
+  if (!els.statusNote) return;
+  if (runtime.statusTimeoutId !== null) {
+    window.clearTimeout(runtime.statusTimeoutId);
+  }
+  els.statusNote.textContent = message;
+  setHidden(els.statusNote, false);
+  runtime.statusTimeoutId = window.setTimeout(() => {
+    setHidden(els.statusNote, true);
+    runtime.statusTimeoutId = null;
+  }, 4500);
+}
+
+function getClickBuffer(ctx) {
+  if (runtime.clickBuffer && runtime.clickBuffer.sampleRate === ctx.sampleRate) {
+    return runtime.clickBuffer;
   }
 
-  const length = Math.max(1, Math.floor(ctx.sampleRate * 0.015));
+  // Ultra-short (~6 ms) dry mechanical click transient: sharp initial impulse
+  // followed by rapidly decaying broadband noise (no tonal oscillator tail).
+  const length = Math.max(8, Math.floor(ctx.sampleRate * 0.006));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
 
-  let seed = 0x517cc1b7;
-  const decaySamples = ctx.sampleRate * 0.0024;
+  let seed = 0x9e3779b9;
+  const decaySamples = ctx.sampleRate * 0.00085;
+  const fadeTail = Math.min(16, Math.floor(length / 4));
+
   for (let i = 0; i < length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const white = (seed / 0xffffffff) * 2 - 1;
-    data[i] = white * Math.exp(-i / decaySamples);
+    let sample = white * Math.exp(-i / decaySamples);
+    if (i === 0) sample = 1.0;
+    else if (i === 1) sample = -0.9;
+    else if (i === 2) sample = 0.65;
+
+    if (i >= length - fadeTail) {
+      sample *= (length - 1 - i) / fadeTail;
+    }
+    data[i] = sample;
   }
 
-  runtime.tickBuffer = buffer;
+  runtime.clickBuffer = buffer;
   return buffer;
 }
 
 function scheduleTick(ctx) {
   const now = ctx.currentTime;
 
-  // Crisp dry mechanical transient (bandpass-filtered noise click)
-  const noise = ctx.createBufferSource();
-  noise.buffer = getTickNoiseBuffer(ctx);
+  const source = ctx.createBufferSource();
+  source.buffer = getClickBuffer(ctx);
 
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(2400, now);
-  filter.Q.setValueAtTime(2.0, now);
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(1100, now);
+  highpass.Q.setValueAtTime(0.7, now);
 
-  const noiseGain = ctx.createGain();
-  noiseGain.gain.setValueAtTime(0.95, now);
+  const presence = ctx.createBiquadFilter();
+  presence.type = 'peaking';
+  presence.frequency.setValueAtTime(3200, now);
+  presence.Q.setValueAtTime(1.0, now);
+  presence.gain.setValueAtTime(4, now);
 
-  noise.connect(filter);
-  filter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
-  noise.start(now);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(1.0, now);
 
-  // Brief woody body impulse (<10ms so it has snap without tonal beep tail)
-  const bodyOsc = ctx.createOscillator();
-  const bodyGain = ctx.createGain();
-  bodyOsc.type = 'sine';
-  bodyOsc.frequency.setValueAtTime(1500, now);
-  bodyOsc.frequency.exponentialRampToValueAtTime(240, now + 0.005);
-
-  bodyGain.gain.setValueAtTime(0.35, now);
-  bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.009);
-
-  bodyOsc.connect(bodyGain);
-  bodyGain.connect(ctx.destination);
-  bodyOsc.start(now);
-  bodyOsc.stop(now + 0.01);
+  source.connect(highpass);
+  highpass.connect(presence);
+  presence.connect(gain);
+  gain.connect(ctx.destination);
+  source.start(now);
 }
 
 function playTickSound() {
@@ -193,8 +207,16 @@ function playTickSound() {
 }
 
 function triggerHaptic() {
-  if (typeof navigator.vibrate === 'function') {
-    navigator.vibrate(25);
+  if (typeof navigator.vibrate !== 'function') {
+    return false;
+  }
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    return false;
+  }
+  try {
+    return Boolean(navigator.vibrate(65));
+  } catch {
+    return false;
   }
 }
 
@@ -263,12 +285,9 @@ function renderStats() {
 function renderRunningState() {
   const running = runtime.isRunning;
   els.app.classList.toggle('is-running', running);
-  setHidden(els.iconPlay, running);
-  setHidden(els.iconPause, !running);
-  els.toggleBtnLabel.textContent = running ? 'Pause' : 'Start';
   els.dialButton.setAttribute('aria-label', running ? 'Pause pacer' : 'Start pacer');
-  els.dialHint.textContent =
-    runtime.elapsedMs > 0 || runtime.turns > 0 ? 'Paused · Tap to resume' : 'Tap to start';
+  els.dialHintText.textContent =
+    runtime.elapsedMs > 0 || runtime.turns > 0 ? 'Tap to resume' : 'Tap to start';
 }
 
 function renderDirection() {
@@ -422,7 +441,6 @@ async function promptInstall() {
 /* ---------- Event Listeners ---------- */
 
 els.dialButton.addEventListener('click', toggleRunning);
-els.toggleBtn.addEventListener('click', toggleRunning);
 els.resetBtn.addEventListener('click', resetPacer);
 
 els.directionBtn.addEventListener('click', () => {
@@ -446,7 +464,10 @@ els.hapticBtn.addEventListener('click', () => {
   persistSettings();
   renderCueToggles();
   if (settings.hapticEnabled) {
-    triggerHaptic();
+    const ok = triggerHaptic();
+    if (!ok) {
+      showStatusNote('Vibration is not supported or is blocked in this browser.');
+    }
   }
 });
 
@@ -547,7 +568,10 @@ document.addEventListener('keydown', (event) => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   });
 }
 

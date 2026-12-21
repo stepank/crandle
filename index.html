@@ -195,46 +195,46 @@
               aria-hidden="true"
             >
               <!-- Subtle inner disc -->
-              <circle cx="150" cy="150" r="108" class="dial-disc" />
+              <circle cx="150" cy="150" r="116" class="dial-disc" />
 
               <!-- Outer track circle -->
-              <circle cx="150" cy="150" r="108" class="dial-track" />
+              <circle cx="150" cy="150" r="116" class="dial-track" />
 
               <!-- Eighth-turn minor ticks (45, 135, 225, 315 deg) -->
               <g class="dial-minor-ticks">
-                <line x1="221.4" y1="78.6" x2="228.5" y2="71.5" />
-                <line x1="221.4" y1="221.4" x2="228.5" y2="228.5" />
-                <line x1="78.6" y1="221.4" x2="71.5" y2="228.5" />
-                <line x1="78.6" y1="78.6" x2="71.5" y2="71.5" />
+                <line x1="227.1" y1="72.9" x2="235.6" y2="64.4" />
+                <line x1="227.1" y1="227.1" x2="235.6" y2="235.6" />
+                <line x1="72.9" y1="227.1" x2="64.4" y2="235.6" />
+                <line x1="72.9" y1="72.9" x2="64.4" y2="64.4" />
               </g>
 
               <!-- Quarter-turn ticks (3, 6, 9 o'clock) -->
               <g class="dial-major-ticks">
-                <line x1="250" y1="150" x2="266" y2="150" />
-                <line x1="150" y1="250" x2="150" y2="266" />
-                <line x1="50" y1="150" x2="34" y2="150" />
+                <line x1="258" y1="150" x2="274" y2="150" />
+                <line x1="150" y1="258" x2="150" y2="274" />
+                <line x1="42" y1="150" x2="26" y2="150" />
               </g>
 
               <!-- Direction arc hint near top -->
               <g id="dir-arc-cw" class="dir-arc">
-                <path d="M 176 24 A 128 128 0 0 1 213 39" />
-                <polyline points="205,29 214,39 201,42" />
+                <path d="M 178 19 A 134 134 0 0 1 217 34" />
+                <polyline points="209,24 218,34 205,37" />
               </g>
               <g id="dir-arc-ccw" class="dir-arc" hidden>
-                <path d="M 124 24 A 128 128 0 0 0 87 39" />
-                <polyline points="95,29 86,39 99,42" />
+                <path d="M 122 19 A 134 134 0 0 0 83 34" />
+                <polyline points="91,24 82,34 95,37" />
               </g>
 
               <!-- 12 o'clock reference marker + beat pulse -->
               <circle
                 id="beat-pulse"
                 cx="150"
-                cy="42"
+                cy="34"
                 r="14"
                 class="beat-pulse"
               />
-              <line x1="150" y1="20" x2="150" y2="33" class="top-tick" />
-              <circle cx="150" cy="42" r="5" class="top-marker" />
+              <line x1="150" y1="14" x2="150" y2="26" class="top-tick" />
+              <circle cx="150" cy="34" r="5" class="top-marker" />
 
               <!-- Rotating handle -->
               <g id="handle-group" transform="rotate(0 150 150)">
@@ -242,16 +242,21 @@
                   x1="150"
                   y1="150"
                   x2="150"
-                  y2="42"
+                  y2="34"
                   class="handle-arm"
                 />
                 <circle cx="150" cy="150" r="13" class="handle-hub" />
                 <circle cx="150" cy="150" r="5" class="handle-hub-core" />
-                <circle cx="150" cy="42" r="17" class="handle-knob" />
-                <circle cx="150" cy="42" r="6" class="handle-knob-core" />
+                <circle cx="150" cy="34" r="18" class="handle-knob" />
+                <circle cx="150" cy="34" r="6" class="handle-knob-core" />
               </g>
             </svg>
-            <span id="dial-hint" class="dial-hint">Tap to start</span>
+            <span id="dial-hint" class="dial-hint">
+              <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+                <polygon fill="currentColor" points="6,4 20,12 6,20" />
+              </svg>
+              <span id="dial-hint-text">Tap to start</span>
+            </span>
           </button>
         </section>
 
@@ -287,30 +292,6 @@
         </section>
 
         <section class="controls" aria-label="Pacer controls">
-          <button type="button" id="toggle-btn" class="primary-btn">
-            <svg
-              id="icon-play"
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              aria-hidden="true"
-            >
-              <polygon fill="currentColor" points="6,4 20,12 6,20" />
-            </svg>
-            <svg
-              id="icon-pause"
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              aria-hidden="true"
-              hidden
-            >
-              <rect fill="currentColor" x="6" y="4" width="4" height="16" rx="1" />
-              <rect fill="currentColor" x="14" y="4" width="4" height="16" rx="1" />
-            </svg>
-            <span id="toggle-btn-label">Start</span>
-          </button>
-
           <div class="toggles-row">
             <button
               type="button"
@@ -385,7 +366,7 @@
                   stroke-linecap="round"
                 />
               </svg>
-              <span>Tick</span>
+              <span>Click</span>
             </button>
 
             <button
@@ -416,6 +397,7 @@
               <span>Vibrate</span>
             </button>
           </div>
+          <p id="status-note" class="status-note" role="status" hidden></p>
         </section>
 
         <section class="speed-card" aria-label="Grind speed">
