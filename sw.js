@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crandle-v2';
+const CACHE_NAME = 'crandle-v3';
 
 const APP_ASSETS = [
   './',
@@ -18,7 +18,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_ASSETS))
+      .then((cache) =>
+        Promise.all(
+          APP_ASSETS.map((url) =>
+            fetch(url, { cache: 'no-cache' }).then((resp) => {
+              if (resp && resp.ok) {
+                return cache.put(url, resp);
+              }
+            }),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -36,12 +46,15 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.cache === 'only-if-cached' && event.request.mode !== 'same-origin') {
+    return;
+  }
 
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
