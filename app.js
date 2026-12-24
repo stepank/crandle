@@ -279,7 +279,11 @@ function renderHandle() {
 function renderStats() {
   els.turnsValue.textContent = String(runtime.turns);
   els.timeValue.textContent = formatElapsed(runtime.elapsedMs);
-  const isClean = runtime.turns === 0 && runtime.elapsedMs === 0 && runtime.angleTurns === 0;
+  const isClean =
+    !runtime.isRunning &&
+    runtime.turns === 0 &&
+    runtime.elapsedMs === 0 &&
+    runtime.angleTurns === 0;
   els.resetBtn.disabled = isClean;
 }
 
@@ -378,6 +382,7 @@ function startPacer() {
   runtime.isRunning = true;
   runtime.lastFrameTime = performance.now();
   renderRunningState();
+  renderStats();
   requestWakeLock();
   runtime.rafId = window.requestAnimationFrame(frame);
 }
@@ -392,6 +397,7 @@ function pausePacer() {
   }
   releaseWakeLock();
   renderRunningState();
+  renderStats();
 }
 
 function toggleRunning() {
@@ -403,10 +409,10 @@ function toggleRunning() {
 }
 
 function resetPacer() {
+  pausePacer();
   runtime.angleTurns = 0;
   runtime.turns = 0;
   runtime.elapsedMs = 0;
-  runtime.lastFrameTime = runtime.isRunning ? performance.now() : null;
   renderHandle();
   renderStats();
   renderRunningState();
