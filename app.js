@@ -574,7 +574,29 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+function syncViewportHeight() {
+  const vv = window.visualViewport;
+  const height =
+    vv && vv.scale <= 1.01
+      ? Math.min(window.innerHeight, vv.height)
+      : window.innerHeight;
+  if (height > 0) {
+    document.documentElement.style.setProperty('--app-height', `${Math.floor(height)}px`);
+  }
+}
+
 /* ---------- Service Worker & Initial Render ---------- */
+
+syncViewportHeight();
+window.addEventListener('resize', syncViewportHeight);
+window.addEventListener('orientationchange', syncViewportHeight);
+window.addEventListener('pageshow', () => {
+  syncViewportHeight();
+  window.requestAnimationFrame(syncViewportHeight);
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncViewportHeight);
+}
 
 if ('serviceWorker' in navigator) {
   const hadController = Boolean(navigator.serviceWorker.controller);
