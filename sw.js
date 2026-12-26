@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crandle-v6';
+const CACHE_NAME = 'crandle-v7';
 
 const APP_ASSETS = [
   './',

@@ -22,6 +22,14 @@
     <script>
       (function () {
         try {
+          var vv = window.visualViewport;
+          var h =
+            vv && vv.scale <= 1.01
+              ? Math.min(window.innerHeight, vv.height)
+              : window.innerHeight;
+          if (h > 0) {
+            document.documentElement.style.setProperty('--app-height', Math.floor(h) + 'px');
+          }
           var raw = localStorage.getItem('crandle.settings.v1');
           var theme = raw ? JSON.parse(raw).theme : 'system';
           if (theme !== 'light' && theme !== 'dark' && theme !== 'system') {
